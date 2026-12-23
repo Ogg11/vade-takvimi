@@ -115,7 +115,17 @@ input,select,textarea{width:100%;padding:7px 9px;border:1px solid var(--ln);bord
 <style>@media(max-width:700px){#phb,#phone{display:none!important}#home2{left:16px!important}input,select,textarea{font-size:16px}button{min-height:40px;touch-action:manipulation}.c{min-height:58px;min-width:0;padding:3px;font-size:14px}.wd,.g{grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}u{width:10px;height:10px}}</style>
 <style id="bgcss">#bgA,#bgB{position:fixed;inset:0;z-index:-1;background:#000 center/cover no-repeat;opacity:0;transition:opacity 1.6s ease;pointer-events:none}
 #bgA.on,#bgB.on{opacity:1}#bgs{position:fixed;inset:0;z-index:-1;background:linear-gradient(rgba(0,0,0,.18),rgba(0,0,0,.3));pointer-events:none}
-@media(prefers-reduced-motion:reduce){#bgA,#bgB{transition:none}}</style></head>
+@media(prefers-reduced-motion:reduce){#bgA,#bgB{transition:none}}</style><style id="landbg">#land{background:transparent!important;scrollbar-width:none}#land::-webkit-scrollbar{display:none}
+#land #lc,#land .lr>div,#lc .paid-day,#lc .part-paid{background:transparent!important}
+#land .ltxt{text-shadow:0 1px 5px rgba(0,0,0,.75)}#land .bk{text-shadow:none}
+#land .bk:not([style]){background:rgba(0,0,0,.42);color:#fff}
+body:has(#land:not(.hide)) main,body:has(#land:not(.hide)) #home2{visibility:hidden}
+body:has(#land:not(.hide)) #bgs{background:rgba(0,0,0,.36)}</style><script>document.addEventListener('DOMContentLoaded',function(){var P=['bg1.jpg','bg2.jpg','bg3.jpg','bg4.jpg','bg5.jpg'],L=[document.getElementById('bgA'),document.getElementById('bgB')],i=0,t=0,tm;
+function show(n){var e=L[t];e.style.backgroundImage='url('+P[n]+')';e.classList.add('on');var o=L[1-t];if(o.classList.contains('on'))setTimeout(function(){o.classList.remove('on')},60);t=1-t}
+function nxt(){i=(i+1)%P.length;var im=new Image();im.onload=function(){show(i)};im.onerror=function(){};im.src=P[i]}
+function start(){clearInterval(tm);tm=setInterval(nxt,15000)}
+var f=new Image();f.onload=function(){show(0)};f.src=P[0];start();
+document.addEventListener('visibilitychange',function(){document.hidden?clearInterval(tm):start()})})</script><style>html,body{scrollbar-width:none}html::-webkit-scrollbar,body::-webkit-scrollbar{display:none}</style></head>
 <body><div id="bgA"></div><div id="bgB"></div><div id="bgs"></div><div id="land"><div id="lg"><svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="10" fill="#fff"/><rect x="9" y="12" width="26" height="23" rx="4" fill="none" stroke="#0072c6" stroke-width="3"/><path d="M9 19h26" stroke="#0072c6" stroke-width="3"/><path d="M16 9v6M28 9v6" stroke="#0072c6" stroke-width="3" stroke-linecap="round"/><path d="M16 27l4 4 8-8" fill="none" stroke="#00a651" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>Vade Takvimi</div><div id="lclk" aria-live="off"><b id="lt"></b><span id="ld"></span></div><div id="lsum"></div><div id="lc"></div><button id="go">Takvime git</button></div>
 <div id="cel" class="hide" role="dialog" aria-label="Kutlama"><div id="cf"></div><img id="cel-img" alt=""><div id="cel-card"><div style="font-size:36px">🎉</div><h2 id="ct"></h2><p id="cs"></p><p id="cq"></p><button type="button" id="cel-share">📲 Sosyal medyada paylaş</button><div id="cb"></div><p id="cel-hint">Kapatmak için boş alana dokunun</p></div></div><button class="pri" id="home2">← İlk sayfa</button><button type="button" id="phb" aria-label="Telefon görünümü" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="6.5" y="2.5" width="11" height="19" rx="2.8"/><path d="M10.5 18.6h3"/></svg></button>
 <div id="phone" class="hide"><div id="dev"><div id="scr"><i id="isl"></i><iframe id="pf" title="Uygulama telefon görünümü"></iframe><i id="hbar"></i></div></div></div>
@@ -385,9 +395,4 @@ $('#tod').onclick=()=>{const n=new Date();sel=ds(n);cur=new Date(n.getFullYear()
 document.addEventListener('visibilitychange',tick);
 tick();setInterval(tick,1000);
 render();check();setInterval(check,3e4);
-</script><script>if(window.claude&&claude.use)claude.use('downloads').then(d=>{if(!d)return;const b=document.getElementById('bx'),m=document.getElementById('bm');b.onclick=async()=>{try{await d.save({filename:'vade-takvimi-yedek-'+ds(new Date())+'.json',data:bkData()});m.textContent='Yedek kaydedildi.'}catch(e){m.textContent='Yedek kaydedilemedi.'}}})</script><script>if('serviceWorker' in navigator&&!window.__PH)navigator.serviceWorker.register('sw.js').catch(()=>{})</script><script>(function(){var P=['bg1.jpg','bg2.jpg','bg3.jpg','bg4.jpg','bg5.jpg'],L=[document.getElementById('bgA'),document.getElementById('bgB')],i=0,t=0,tm;
-function show(n){var e=L[t];e.style.backgroundImage='url('+P[n]+')';e.classList.add('on');var o=L[1-t];if(o.classList.contains('on'))setTimeout(function(){o.classList.remove('on')},60);t=1-t}
-function nxt(){i=(i+1)%P.length;var im=new Image();im.onload=function(){show(i)};im.onerror=function(){};im.src=P[i]}
-function start(){clearInterval(tm);tm=setInterval(nxt,15000)}
-var f=new Image();f.onload=function(){show(0)};f.src=P[0];start();
-document.addEventListener('visibilitychange',function(){document.hidden?clearInterval(tm):start()})})()</script></body></html>
+</script><script>if(window.claude&&claude.use)claude.use('downloads').then(d=>{if(!d)return;const b=document.getElementById('bx'),m=document.getElementById('bm');b.onclick=async()=>{try{await d.save({filename:'vade-takvimi-yedek-'+ds(new Date())+'.json',data:bkData()});m.textContent='Yedek kaydedildi.'}catch(e){m.textContent='Yedek kaydedilemedi.'}}})</script><script>if('serviceWorker' in navigator&&!window.__PH)navigator.serviceWorker.register('sw.js').catch(()=>{})</script></body></html>
