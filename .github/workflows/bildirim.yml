@@ -1,0 +1,19 @@
+name: Vade bildirimi
+on:
+  schedule:
+    - cron: '0 6 * * *'   # her gün 06:00 UTC = 09:00 Türkiye saati
+  workflow_dispatch:
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-audit --no-fund
+        working-directory: sender
+      - run: node send.js
+        working-directory: sender
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
