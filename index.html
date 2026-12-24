@@ -148,7 +148,9 @@ document.addEventListener('visibilitychange',function(){document.hidden?clearInt
   <div class="two"><div><label>Ses seviyesi</label><input type="range" id="sv" min="0" max="1" step=".1"></div><div><label>Ses</label><select id="st"><option value="0">Zil</option><option value="1">Alarm</option><option value="2">Yumuşak</option></select></div></div>
   <div class="bt"><button id="tb">Sesi dene</button></div>
   <b style="display:block;margin-top:14px">Banka logoları</b><div class="mu">Logo dosyası yükleyin; kayıt satırlarında ve açılış sayfasında görünür. Yüklenmeyenlerde bankın renginde bir işaret kullanılır.</div><div id="lgs"></div>
-  <b style="display:block;margin-top:14px">Yedekleme</b><div class="mu">Kayıtlar yalnızca bu tarayıcıda saklanır; düzenli yedek alın.</div>
+  <b style="display:block;margin-top:14px">Bildirimler</b><div class="mu">Vadesi gelen, yarın olan ve geçmiş ödemeler için her sabah 09:00’da bildirim gelir. iPhone’da uygulamanın ana ekrana eklenmiş olması gerekir. Açarsanız kayıt başlıkları ve tarihleri Google Firebase’de saklanır.</div>
+   <div class="bt"><button type="button" id="nb">Bildirimleri aç</button><button type="button" id="nt">Test</button><button type="button" id="nx">Kapat</button></div><div id="nm" class="mu" role="status"></div>
+   <b style="display:block;margin-top:14px">Yedekleme</b><div class="mu">Kayıtlar yalnızca bu tarayıcıda saklanır; düzenli yedek alın.</div>
   <div class="bt"><button type="button" id="bx">JSON olarak kaydet</button><button type="button" id="bs">JSON’u göster</button></div>
   <label>Yedekten geri yükle: dosya seçin ya da JSON’u yapıştırın</label><input type="file" id="bf" accept=".json,application/json"><textarea id="bt" rows="4" style="margin-top:6px"></textarea>
   <div class="bt"><button type="button" id="bi">Yapıştıranı geri yükle</button></div><div id="bm" class="mu" role="status"></div>
@@ -395,4 +397,37 @@ $('#tod').onclick=()=>{const n=new Date();sel=ds(n);cur=new Date(n.getFullYear()
 document.addEventListener('visibilitychange',tick);
 tick();setInterval(tick,1000);
 render();check();setInterval(check,3e4);
-</script><script>if(window.claude&&claude.use)claude.use('downloads').then(d=>{if(!d)return;const b=document.getElementById('bx'),m=document.getElementById('bm');b.onclick=async()=>{try{await d.save({filename:'vade-takvimi-yedek-'+ds(new Date())+'.json',data:bkData()});m.textContent='Yedek kaydedildi.'}catch(e){m.textContent='Yedek kaydedilemedi.'}}})</script><script>if('serviceWorker' in navigator&&!window.__PH)navigator.serviceWorker.register('sw.js').catch(()=>{})</script></body></html>
+</script><script>if(window.claude&&claude.use)claude.use('downloads').then(d=>{if(!d)return;const b=document.getElementById('bx'),m=document.getElementById('bm');b.onclick=async()=>{try{await d.save({filename:'vade-takvimi-yedek-'+ds(new Date())+'.json',data:bkData()});m.textContent='Yedek kaydedildi.'}catch(e){m.textContent='Yedek kaydedilemedi.'}}})</script><script>if('serviceWorker' in navigator&&!window.__PH)navigator.serviceWorker.register('sw.js').catch(()=>{})</script><script type="module">
+if(window.top===window&&!window.__PH){
+const CFG={apiKey:"AIzaSyCc2aVF1l5IQApCFAn5bFXiaMRa25rLKow",authDomain:"vade-takvimi.firebaseapp.com",projectId:"vade-takvimi",storageBucket:"vade-takvimi.firebasestorage.app",messagingSenderId:"589245897064",appId:"1:589245897064:web:2243fe48b311ed24bb1edd"};
+const VAPID="BHIh20sxXfCcQ3FQHuuH96mz2K_LByiotx9gjmYImUpM1wvafB2t3v48CJ669x71Dt9Lf7c2lP5bevoCGOaaqog";
+const $$=s=>document.querySelector(s),st=m=>{const e=$$('#nm');if(e)e.textContent=m};
+let fb=null,token=null,last='';
+const ok=()=>'serviceWorker' in navigator&&'Notification' in window&&'PushManager' in window;
+async function lib(){if(fb)return fb;const b='https://www.gstatic.com/firebasejs/10.14.1/';
+ const [A,Au,F,M]=await Promise.all([import(b+'firebase-app.js'),import(b+'firebase-auth.js'),import(b+'firebase-firestore.js'),import(b+'firebase-messaging.js')]);
+ const app=A.initializeApp(CFG);fb={A,Au,F,M,app,auth:Au.getAuth(app),db:F.getFirestore(app)};return fb}
+async function user(){const f=await lib();await f.auth.authStateReady();return f.auth.currentUser||(await f.Au.signInAnonymously(f.auth)).user}
+function build(){const n=new Date(),a=new Date(n.getFullYear(),n.getMonth(),n.getDate()-3),b=new Date(n.getFullYear(),n.getMonth(),n.getDate()+45);
+ return all(a,b).filter(o=>!o.cut).map(o=>({d:ds(o.d),t:String(o.it.title||o.it.cat||'Kayıt').slice(0,60),p:S.done[o.k]?1:0}))}
+async function push(force){if(!token)return;const items=build(),sig=JSON.stringify(items);if(!force&&sig===last)return;
+ const f=await lib(),u=await user();await f.F.setDoc(f.F.doc(f.db,'users',u.uid),{token,tz:'Europe/Istanbul',upd:Date.now(),items});last=sig}
+async function getTok(){const f=await lib(),reg=await navigator.serviceWorker.ready;
+ return f.M.getToken(f.M.getMessaging(f.app),{vapidKey:VAPID,serviceWorkerRegistration:reg})}
+async function enable(){try{
+ if(!ok()){st('Bu tarayıcı bildirimi desteklemiyor. iPhone’da uygulamayı Paylaş → Ana Ekrana Ekle ile ekleyip ana ekrandaki simgeden açın (iOS 16.4 ve üzeri).');return}
+ const p=await Notification.requestPermission();
+ if(p!=='granted'){st('İzin verilmedi. iPhone Ayarlar → Bildirimler → Vade Takvimi bölümünden açabilirsiniz.');return}
+ st('Bağlanılıyor…');token=await getTok();if(!token){st('Bildirim adresi alınamadı.');return}
+ localStorage.setItem('vt_notif','1');await push(true);st('Bildirimler açık ✓ Her sabah 09:00’da kontrol edilir.')
+}catch(e){console.error(e);st('Hata: '+(e.code||e.message||e))}}
+async function disable(){try{localStorage.removeItem('vt_notif');if(token){const f=await lib(),u=await user();await f.F.deleteDoc(f.F.doc(f.db,'users',u.uid))}token=null;st('Bildirimler kapatıldı, Firebase’deki kayıtlarınız silindi.')}catch(e){st('Hata: '+(e.code||e.message||e))}}
+async function test(){try{if(!ok()||Notification.permission!=='granted'){st('Önce bildirimleri açın.');return}
+ const reg=await navigator.serviceWorker.ready;await reg.showNotification('Vade Takvimi',{body:'Test bildirimi çalışıyor.',icon:'icon.png',tag:'test'});st('Test bildirimi gönderildi.')}catch(e){st('Hata: '+(e.message||e))}}
+$$('#nb').onclick=enable;$$('#nx').onclick=disable;$$('#nt').onclick=test;
+if(localStorage.getItem('vt_notif')==='1'&&ok()&&Notification.permission==='granted'){
+ getTok().then(t=>{token=t;push(true);st('Bildirimler açık ✓')}).catch(e=>console.error(e));
+ setInterval(()=>push(false).catch(()=>{}),8000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)push(false).catch(()=>{})})}
+else if(localStorage.getItem('vt_notif')!=='1'){}
+}
+</script></body></html>
