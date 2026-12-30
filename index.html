@@ -314,7 +314,7 @@ window.slashPlay=function(title,sub,done){
 #land .lempty{text-align:center;padding:34px 20px;border-radius:20px;background:rgba(10,16,24,.58);backdrop-filter:blur(10px);font-weight:700;line-height:1.5}#land .lempty small{font-weight:500;opacity:.85}
 #land .lmore{display:block;width:100%;margin:4px 0 8px;padding:13px;border-radius:15px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.12);color:#fff;font-size:15px;font-weight:700}
 #go{left:50%;right:auto;transform:translateX(-50%);padding:13px 28px;font-size:17px;font-weight:800;border:0;border-radius:99px;background:linear-gradient(135deg,#1e8bff,#0a5fd0);box-shadow:0 8px 24px rgba(0,60,160,.55),0 0 0 2px rgba(255,255,255,.75);white-space:nowrap;bottom:calc(22px + env(safe-area-inset-bottom,0px))}
-</style><style>button:disabled{opacity:.35;cursor:default}#pvy,#nxy{padding:6px 9px}</style></head>
+</style><style>button:disabled{opacity:.35;cursor:default}#pvy,#nxy{padding:6px 9px}</style><style>#land #lg{font-size:19px}#land .lgt{white-space:nowrap}#land #lclk b{font-size:20px}</style></head>
 <body><div id="bgA"></div><div id="bgB"></div><div id="bgs"></div><div id="land"><div id="lg"><svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="10" fill="#fff"/><rect x="9" y="12" width="26" height="23" rx="4" fill="none" stroke="#0072c6" stroke-width="3"/><path d="M9 19h26" stroke="#0072c6" stroke-width="3"/><path d="M16 9v6M28 9v6" stroke="#0072c6" stroke-width="3" stroke-linecap="round"/><path d="M16 27l4 4 8-8" fill="none" stroke="#00a651" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="lgt">Vade Takvimi<small id="lgr"></small></span></div><div id="lclk" aria-live="off"><b id="lt"></b><span id="ld"></span></div><div id="lsum"></div><div id="lc"></div><button id="go">📅 Takvime git</button></div>
 <div id="cel" class="hide" role="dialog" aria-label="Kutlama"><div id="cf"></div><img id="cel-img" alt=""><div id="cel-card"><div style="font-size:36px">🎉</div><h2 id="ct"></h2><p id="cs"></p><p id="cq"></p><button type="button" id="cel-share">📲 Sosyal medyada paylaş</button><div id="cb"></div><p id="cel-hint">Kapatmak için boş alana dokunun</p></div></div><button class="pri" id="home2">← İlk sayfa</button><button type="button" id="phb" aria-label="Telefon görünümü" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="6.5" y="2.5" width="11" height="19" rx="2.8"/><path d="M10.5 18.6h3"/></svg></button>
 <div id="phone" class="hide"><div id="dev"><div id="scr"><i id="isl"></i><iframe id="pf" title="Uygulama telefon görünümü"></iframe><i id="hbar"></i></div></div></div>
@@ -446,13 +446,14 @@ function renderLand(){
    chip=cut?'<span class="lchip">'+(d===0?'Bugün':d===1?'Yarın':d+' gün kaldı')+'</span>':paid?'<span class="lchip ok">✓ Ödendi</span>':d<0?`<span class="lchip bad">${-d} gün gecikti</span>`:d===0?'<span class="lchip now">Bugün</span>':d===1?'<span class="lchip soon">Yarın</span>':`<span class="lchip">${d} gün kaldı</span>`,
    meta=[TN[it.type],tk&&tk+'. taksit'].filter(Boolean).join(' · ');
   return `<div class="lcard${paid?' paid':''}${d<0&&!paid&&!cut?' late':''}${cut?' cut':''}" data-go="${ds(o.d)}"><div class="ldt"><b>${o.d.getDate()}</b><span>${MN[o.d.getMonth()].slice(0,3)}</span></div><div class="lmain"><span class="bk${paid?' paid':''}"${style?` style="${style}"`:''}>${!paid?lg(it,1):''}${title}</span><small>${esc(meta)}</small></div><div class="lend">${a?`<b>${money(a)}</b>`:''}${chip}</div>${cut?'':`<span class="lact" data-k="${o.k}"><button type="button" data-a="ok" aria-label="${paid?'Geri al':'Ödendi olarak işaretle'}">${paid?'↺':'✓'}</button></span>`}</div>`};
- const up=list.filter(o=>dd(o)>=0&&dd(o)<=45);
- const G=[['Gecikmiş','late',lateL],['Bugün','today',up.filter(o=>dd(o)===0)],['Yarın','',up.filter(o=>dd(o)===1)],['Bu hafta','',up.filter(o=>dd(o)>=2&&dd(o)<=7)],['Daha sonra','',up.filter(o=>dd(o)>=8)]];
- let left=14,html='',total=0;G.forEach(g=>total+=g[2].length);
- G.forEach(g=>{if(!g[2].length||left<=0)return;const take=g[2].slice(0,left);left-=take.length;html+=`<section class="ls"><h3 class="lh ${g[1]}">${g[0]}<em>${g[2].length}</em></h3>${take.map(row).join('')}</section>`});
- const doneT=list.filter(o=>!o.cut&&S.done[o.k]&&dd(o)<0).length;
- if(!html)html='<div class="lempty"><div style="font-size:40px">🎉</div>Yaklaşan ödeme yok.<br><small>Takvimden yeni kayıt ekleyebilirsiniz.</small></div>';
- if(total>14)html+=`<button type="button" class="lmore" data-cal="1">Tüm ödemeleri takvimde gör →</button>`;
+ const up=list.filter(o=>dd(o)>=0),pastPaid=list.filter(o=>!o.cut&&S.done[o.k]&&dd(o)<0).sort((x,y)=>y.d-x.d),byM={};
+ up.filter(o=>dd(o)>=8).forEach(o=>{const k=o.d.getFullYear()*12+o.d.getMonth();(byM[k]=byM[k]||[]).push(o)});
+ const G=[['Gecikmiş','late',lateL],['Bugün','today',up.filter(o=>dd(o)===0)],['Yarın','',up.filter(o=>dd(o)===1)],['Bu hafta','',up.filter(o=>dd(o)>=2&&dd(o)<=7)]]
+  .concat(Object.keys(byM).sort((x,y)=>x-y).map(k=>{const f=byM[k][0].d;return [MN[f.getMonth()]+(f.getMonth()===m0&&f.getFullYear()===y0?' · devamı':f.getFullYear()!==y0?' '+f.getFullYear():''),'',byM[k]]}))
+  .concat([['Geçmiş · ödendi','',pastPaid]]);
+ let html='';
+ G.forEach(g=>{if(!g[2].length)return;html+=`<section class="ls"><h3 class="lh ${g[1]}">${g[0]}<em>${g[2].length}</em></h3>${g[2].map(row).join('')}</section>`});
+ if(!html)html='<div class="lempty"><div style="font-size:40px">🎉</div>Bu dönemde ödeme yok.<br><small>Takvimden yeni kayıt ekleyebilirsiniz.</small></div>';
  $('#lc').innerHTML=html}
 function render(){renderLand();
  const y=cur.getFullYear(),m=cur.getMonth(),n=dim(y,m),lead=(new Date(y,m,1).getDay()+6)%7,
@@ -663,15 +664,17 @@ async function enable(){try{
  const p=await Notification.requestPermission();
  if(p!=='granted'){st('İzin verilmedi. iPhone Ayarlar → Bildirimler → Vade Takvimi bölümünden açabilirsiniz.');return}
  st('Bağlanılıyor…');token=await getTok();if(!token){st('Bildirim adresi alınamadı.');return}
- localStorage.setItem('vt_notif','1');await push(true);st('Bildirimler açık ✓ Her sabah 09:00’da kontrol edilir.')
+ localStorage.setItem('vt_notif','1');localStorage.removeItem('vt_off');const nbb=$$('#nb');if(nbb)nbb.textContent='Bildirimler açık ✓';await push(true);st('Bildirimler açık ✓ Her sabah 09:00’da kontrol edilir.')
 }catch(e){console.error(e);st('Hata: '+(e.code||e.message||e))}}
-async function disable(){try{localStorage.removeItem('vt_notif');if(token){const f=await lib(),u=await user();await f.F.deleteDoc(f.F.doc(f.db,'users',u.uid))}token=null;st('Bildirimler kapatıldı, Firebase’deki kayıtlarınız silindi.')}catch(e){st('Hata: '+(e.code||e.message||e))}}
+async function disable(){try{localStorage.removeItem('vt_notif');localStorage.setItem('vt_off','1');const nbb=$$('#nb');if(nbb)nbb.textContent='Bildirimleri aç';if(token){const f=await lib(),u=await user();await f.F.deleteDoc(f.F.doc(f.db,'users',u.uid))}token=null;st('Bildirimler kapatıldı, Firebase’deki kayıtlarınız silindi.')}catch(e){st('Hata: '+(e.code||e.message||e))}}
 async function test(){try{if(!ok()||Notification.permission!=='granted'){st('Önce bildirimleri açın.');return}
  const reg=await navigator.serviceWorker.ready;await reg.showNotification('Vade Takvimi',{body:'Test bildirimi çalışıyor.',icon:'icon.png',tag:'test'});st('Test bildirimi gönderildi.')}catch(e){st('Hata: '+(e.message||e))}}
 $$('#nb').onclick=enable;$$('#ntf_off').onclick=disable;$$('#nt').onclick=test;
-if(localStorage.getItem('vt_notif')==='1'&&ok()&&Notification.permission==='granted'){
- getTok().then(t=>{token=t;push(true);st('Bildirimler açık ✓')}).catch(e=>console.error(e));
- setInterval(()=>push(false).catch(()=>{}),8000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)push(false).catch(()=>{})})}
-else if(localStorage.getItem('vt_notif')!=='1'){}
+const wanted=()=>localStorage.getItem('vt_off')!=='1';
+async function boot(){if(!ok()||Notification.permission!=='granted'||!wanted())return;
+ try{token=await getTok();if(!token)throw new Error('token yok');localStorage.setItem('vt_notif','1');const b=$$('#nb');if(b)b.textContent='Bildirimler açık ✓';await push(true);st('Bildirimler açık ✓ Her sabah 09:00’da kontrol edilir.')}
+ catch(e){console.error(e);setTimeout(boot,60000)}}
+if(ok()&&Notification.permission==='granted'&&wanted()){boot();setInterval(()=>{if(token)push(false).catch(()=>{})},8000);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden){token?push(false).catch(()=>{}):boot()}})}
 }
 </script></body></html>
