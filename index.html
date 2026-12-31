@@ -631,7 +631,9 @@ $('#tod').onclick=()=>{const n=new Date();sel=ds(n);cur=new Date(n.getFullYear()
 document.addEventListener('visibilitychange',tick);
 tick();setInterval(tick,1000);
 render();check();setInterval(check,3e4);
-</script><script>if(window.claude&&claude.use)claude.use('downloads').then(d=>{if(!d)return;const b=document.getElementById('bx'),m=document.getElementById('bm');b.onclick=async()=>{try{await d.save({filename:'vade-takvimi-yedek-'+ds(new Date())+'.json',data:bkData()});m.textContent='Yedek kaydedildi.'}catch(e){m.textContent='Yedek kaydedilemedi.'}}})</script><script>if('serviceWorker' in navigator&&!window.__PH)navigator.serviceWorker.register('sw.js').catch(()=>{})</script><script id="sharejs">
+</script><script>if(window.claude&&claude.use)claude.use('downloads').then(d=>{if(!d)return;const b=document.getElementById('bx'),m=document.getElementById('bm');b.onclick=async()=>{try{await d.save({filename:'vade-takvimi-yedek-'+ds(new Date())+'.json',data:bkData()});m.textContent='Yedek kaydedildi.'}catch(e){m.textContent='Yedek kaydedilemedi.'}}})</script><script>if('serviceWorker' in navigator&&!window.__PH){const had=!!navigator.serviceWorker.controller;let rl=0;
+ navigator.serviceWorker.register('sw.js').then(r=>{r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update().catch(()=>{})});setInterval(()=>r.update().catch(()=>{}),36e5)}).catch(()=>{});
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had||rl)return;const go=()=>{if(document.querySelector('dialog[open],canvas[aria-hidden]')){setTimeout(go,3000);return}rl=1;location.reload()};go()})}</script><script id="sharejs">
 const STORE_URL=''; // Uygulama mağazada yayınlanınca indirme linkini buraya yazın, örn: 'https://apps.apple.com/tr/app/...'
 function appUrl(){if(STORE_URL)return STORE_URL;return /^https?:$/.test(location.protocol)?location.origin+location.pathname.replace(/index\.html$/,''):''}
 let celItem='',shareP=null;
