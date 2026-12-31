@@ -1,42 +1,57 @@
-const admin = require('firebase-admin');
-const sa = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT);
-admin.initializeApp({ credential: admin.credential.cert(sa) });
-const db = admin.firestore();
+// Vade Takvimi - sabah bildirimi göndericisi (GitHub Actions)
+// SABİT KURAL: her ödeme için vadesinden 3, 2 ve 1 gün önce, sabah tek bir bildirim.
+// Kredi / kredi kartı vadesi hafta sonu veya resmî tatile denk geliyorsa uygulama
+// "önceki iş günü"nü (r) gönderir; bildirimler o tarihe göre sayılır, yani daha erken gelir.
+const LEAD = [3, 2, 1];
+const TZ = 'Europe/Istanbul';
+const GUN = ['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt'];
+const AY = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
 
-const fmt = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul', year: 'numeric', month: '2-digit', day: '2-digit' });
-const today = fmt.format(new Date());
-const addDay = (s, n) => { const d = new Date(s + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
-const tomorrow = addDay(today, 1);
-const join = a => { const u = [...new Set(a)]; return u.length > 3 ? u.slice(0, 3).join(', ') + ' +' + (u.length - 3) : u.join(', '); };
+const utc = s => Date.parse(s + 'T00:00:00Z');
+const diffDays = (a, b) => Math.round((utc(a) - utc(b)) / 864e5);
+const fmt = s => { const d = new Date(utc(s)); return d.getUTCDate() + ' ' + AY[d.getUTCMonth()] + ' ' + GUN[d.getUTCDay()]; };
+const todayStr = (now = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+const joinT = a => { const u = [...new Set(a)]; return u.length > 4 ? u.slice(0, 4).join(', ') + ' +' + (u.length - 4) : u.join(', '); };
 
-(async () => {
-  const snap = await db.collection('users').get();
-  let sent = 0;
-  for (const doc of snap.docs) {
-    const u = doc.data();
-    if (!u.token || !Array.isArray(u.items)) continue;
-    const open = u.items.filter(i => !i.p);
-    const g = {
-      'Bugün vadesi var': open.filter(i => i.d === today).map(i => i.t),
-      'Yarın vadesi var': open.filter(i => i.d === tomorrow).map(i => i.t),
-      'Vadesi geçmiş, ödenmemiş': open.filter(i => i.d < today && i.d >= addDay(today, -3)).map(i => i.t),
-    };
-    for (const [title, list] of Object.entries(g)) {
-      if (!list.length) continue;
+// items: [{d, r, t, p}]  d = takvimdeki tarih, r = bildirim için esas alınan son ödeme günü
+function plan(items, today) {
+  const groups = {};
+  for (const i of items || []) {
+    if (i.p) continue;
+    const k = diffDays(i.r || i.d, today);
+    if (!LEAD.includes(k)) continue;
+    const label = i.r && i.d && i.r !== i.d ? `${i.t} (tatil/hafta sonu: son iş günü ${fmt(i.r)})` : i.t;
+    (groups[k] = groups[k] || []).push(label);
+  }
+  const lines = LEAD.slice().reverse().filter(k => groups[k]).map(k => (k === 1 ? 'Yarın' : k + ' gün sonra') + ': ' + joinT(groups[k]));
+  if (!lines.length) return null;
+  const n = Object.values(groups).reduce((a, g) => a + g.length, 0);
+  return { title: `Vade Takvimi · ${n} yaklaşan ödeme`, body: lines.join('\n'), tag: 'vade-gunluk' };
+}
+module.exports = { plan, todayStr, LEAD };
+
+if (require.main === module) {
+  const admin = require('firebase-admin');
+  admin.initializeApp({ credential: admin.credential.cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT)) });
+  const db = admin.firestore();
+  (async () => {
+    const today = todayStr();
+    const snap = await db.collection('users').get();
+    let sent = 0;
+    for (const doc of snap.docs) {
+      const u = doc.data();
+      if (!u.token || !Array.isArray(u.items)) continue;
+      const m = plan(u.items, today);
+      if (!m) continue;
       try {
-        await admin.messaging().send({
-          token: u.token,
-          data: { title, body: join(list), tag: 'vade-' + title },
-          webpush: { headers: { Urgency: 'high', TTL: '43200' } },
-        });
+        await admin.messaging().send({ token: u.token, data: m, webpush: { headers: { Urgency: 'high', TTL: '43200' } } });
         sent++;
       } catch (e) {
         console.error('Gönderilemedi:', e.code || e.message);
-        if (e.code === 'messaging/registration-token-not-registered' || e.code === 'messaging/invalid-registration-token') {
+        if (['messaging/registration-token-not-registered', 'messaging/invalid-registration-token'].includes(e.code))
           await doc.ref.update({ token: admin.firestore.FieldValue.delete() });
-        }
       }
     }
-  }
-  console.log('Tarih:', today, '| Gönderilen bildirim:', sent);
-})().catch(e => { console.error(e); process.exit(1); });
+    console.log('Tarih:', today, '| Gönderilen bildirim:', sent);
+  })().catch(e => { console.error(e); process.exit(1); });
+}
